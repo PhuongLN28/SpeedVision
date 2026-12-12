@@ -1,0 +1,28 @@
+# Config chay trong thu muc traffic_project tren may cua Phuong
+# (chay lenh tu chinh thu muc traffic_project: python main.py --config configs/traffic_project_local.yaml)
+source:
+  type: video
+  path: "Sysvideo 4K 8 Megapixel  IP Camera Demo traffic car.mp4"
+  url: ""
+
+model: yolo26s.onnx
+device: auto
+classes: [2, 5, 7]            # car, bus, truck
+conf: 0.3
+iou: 0.5
+imgsz: 640
+tracker: bytetrack.yaml
+
+roi:
+  points: [[300, 800], [1900, 800], [1210, 205], [634, 205]]
+  width_m: 17.5
+  length_m: 34.0
+
+speed:
+  min_track_points: 5
+  min_kmh: 1
+  max_kmh: 200
+
+output:
+  video: results/camera1_demo_output.mp4
+  draw_trails: true
