@@ -4,7 +4,7 @@ Hệ thống thị giác máy tính đo tốc độ xe (car, bus, truck) từ vi
 
 - **s**: lấy từ vạch kẻ đường. Người dùng chọn 4 góc vùng đo (ROI) trên ảnh, phép biến đổi phối cảnh (homography) đổi pixel sang mét.
 - **t**: lấy từ timestamp thật của từng frame, có **nội suy thời điểm xe cắt vạch** giữa 2 frame, nên chính xác hơn đếm frame nguyên.
-- Model: Ultralytics YOLO (COCO) export sang **ONNX**, tracking bằng ByteTrack.
+- Model: Ultralytics YOLO (COCO) export sang **ONNX** (đã thử yolo11n và yolo26s), tracking bằng ByteTrack.
 
 Chi tiết phương pháp: [PLAN.md](PLAN.md). Cấu trúc code: [STRUCTURE.md](STRUCTURE.md).
 
@@ -23,6 +23,8 @@ python -m speedvision.tools.preview_roi --config configs/camera1_demo.yaml --at 
 python main.py --config configs/camera1_demo.yaml                                            # chạy
 python main.py --config configs/camera1_demo.yaml --source-type stream --url rtsp://...      # camera
 ```
+
+Trong thư mục traffic_project (video và `yolo26s.onnx` nằm ngay ở thư mục gốc): `python main.py --config configs/traffic_project_local.yaml`
 
 Chưa có file ONNX thì export bằng: `yolo export model=yolo11n.pt format=onnx imgsz=640`
 
