@@ -1,0 +1,32 @@
+# ===== SpeedVision - config mau (xem PLAN.md) =====
+source:
+  type: video                 # video | stream
+  path: data/traffic.mp4      # che do video: duong dan file
+  url: ""                     # che do stream: rtsp://user:pass@ip:554/stream1, http://..., hoac 0 (webcam)
+  fps: 25                     # stream: fps ghi video output neu camera khong bao fps
+  max_seconds: null           # stream: dung sau N giay (null = chay den khi tat)
+
+model: models/yolo11n.onnx    # file ONNX export tu Ultralytics (COCO)
+device: auto                  # auto (GPU neu co) | cpu | 0
+classes: [2, 5, 7]            # COCO: 2 car, 5 bus, 7 truck
+conf: 0.35
+iou: 0.5
+imgsz: 640                    # phai khop voi kich thuoc luc export ONNX (neu khong export dynamic)
+tracker: bytetrack.yaml
+
+roi:
+  # 4 goc vung do (pixel) theo thu tu: trai-gan, phai-gan, phai-xa, trai-xa
+  # Canh 1-2 = vach gan camera, canh 4-3 = vach xa camera
+  points: [[0, 0], [100, 0], [100, 100], [0, 100]]
+  width_m: 3.5                # be rong that (m)
+  length_m: 12.0              # chieu dai that (m) giua 2 vach = N chu ky vach dut
+
+speed:
+  min_track_points: 5         # so diem toi thieu trong ROI de tinh hoi quy v_B
+  min_kmh: 1
+  max_kmh: 200                # loai ket qua phi ly
+  show_live: true
+
+output:
+  video: results/output.mp4
+  draw_trails: true

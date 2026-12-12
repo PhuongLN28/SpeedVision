@@ -1,0 +1,30 @@
+# Video demo: "Sysvideo 4K 8 Megapixel  IP Camera Demo traffic car.mp4" (1920x1080, 25 fps)
+# Duong o Trung Quoc: vach dut chia lan net 2 m + khoang trong 4 m (chu ky 6 m, ty le 1:2,
+# do tren video bang phep bien doi phoi canh: 1:2,08).
+source:
+  type: video
+  path: data/traffic_demo.mp4
+  url: ""
+
+model: models/yolo11n.onnx
+device: auto
+classes: [2, 5, 7]            # car, bus, truck
+conf: 0.3
+iou: 0.5
+imgsz: 640
+tracker: bytetrack.yaml
+
+roi:
+  # trai-gan, phai-gan, phai-xa, trai-xa (Phuong chon tren frame giay thu 10)
+  points: [[300, 800], [1900, 800], [1210, 205], [634, 205]]
+  width_m: 17.5               # uoc luong 5 lan x 3,5 m; chi anh huong truc ngang
+  length_m: 34.0              # y=205 -> y=800 ~ 5,67 chu ky x 6 m
+
+speed:
+  min_track_points: 5
+  min_kmh: 1
+  max_kmh: 200
+
+output:
+  video: results/camera1_demo_output.mp4
+  draw_trails: true
