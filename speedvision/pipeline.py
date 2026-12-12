@@ -17,7 +17,11 @@ from .visualize import draw_detections, draw_hud, draw_roi
 
 def run(cfg: Config, show: bool = False, max_frames: int | None = None,
         progress: bool = True) -> tuple[str, list[SpeedResult]]:
-    """Chay toan bo pipeline. Tra ve (duong dan video output, danh sach ket qua)."""
+    """Chạy toàn bộ pipeline: đọc frame -> detect/track -> đo tốc độ -> vẽ -> ghi video.
+
+    Input: cfg: Config; show: hiện cửa sổ xem trực tiếp; max_frames: dừng sau N frame; progress: hiện thanh tiến độ
+    Output: (đường dẫn video output, list[SpeedResult])
+    """
     plane = RoadPlane.from_roi(cfg.roi)
     est = SpeedEstimator(cfg.roi.length_m, cfg.roi.width_m, cfg.speed.min_track_points,
                          cfg.speed.min_kmh, cfg.speed.max_kmh)
@@ -45,14 +49,10 @@ def run(cfg: Config, show: bool = False, max_frames: int | None = None,
     try:
         for frame, t in src:
             dets = det.track(frame)
-            if len(dets):
-                gp = ground_point(dets.boxes)
-                xy_m = plane.to_metric(gp)
-                # bbox cham mep duoi anh -> diem cham dat khong tin cay
-                valid = dets.boxes[:, 3] < info.height - 2
-                est.update(t, dets.ids, dets.classes, xy_m, valid)
-            else:
-                est.update(t, np.zeros(0), np.zeros(0), np.zeros((0, 2)))
+            xy_m = plane.to_metric(ground_point(dets.boxes))
+            # bbox cham mep duoi anh -> diem cham dat khong tin cay
+            valid = dets.boxes[:, 3] < info.height - 2
+            est.update(t, dets.ids, dets.classes, xy_m, valid)
 
             draw_roi(frame, plane)
             draw_detections(frame, dets, det.names, est, plane, cfg.output.draw_trails)
@@ -86,6 +86,11 @@ def run(cfg: Config, show: bool = False, max_frames: int | None = None,
 
 
 def print_results(results: list[SpeedResult], names: dict[int, str]) -> None:
+    """In bảng tốc độ từng xe và thống kê tổng hợp.
+
+    Input: results: list[SpeedResult]; names: id class -> tên loại xe
+    Output: None (in ra màn hình)
+    """
     if not results:
         print("[SpeedVision] Chua co xe nao di het ROI.")
         return

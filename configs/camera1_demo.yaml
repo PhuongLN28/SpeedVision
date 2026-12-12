@@ -9,7 +9,7 @@ source:
 model: models/yolo11n.onnx
 device: auto
 classes: [2, 5, 7]            # car, bus, truck
-conf: 0.3
+conf: 0.7
 iou: 0.5
 imgsz: 640
 tracker: bytetrack.yaml

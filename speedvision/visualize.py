@@ -13,6 +13,11 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
 def draw_roi(frame: np.ndarray, plane: RoadPlane, alpha: float = 0.18) -> None:
+    """Vẽ vùng ROI (tô màu mờ), vạch vào (đỏ), vạch ra (xanh) và chiều dài L.
+
+    Input: frame: ảnh BGR (sửa trực tiếp); plane: RoadPlane; alpha: độ đậm tô màu
+    Output: None
+    """
     overlay = frame.copy()
     cv2.fillPoly(overlay, [plane.polygon], (255, 200, 0))
     cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0, dst=frame)
@@ -26,7 +31,12 @@ def draw_roi(frame: np.ndarray, plane: RoadPlane, alpha: float = 0.18) -> None:
 
 
 def _label(frame, text, x, y, color):
-    (tw, th), base = cv2.getTextSize(text, FONT, 0.7, 2)
+    """Vẽ nhãn chữ trên nền màu.
+
+    Input: frame: ảnh BGR; text; x, y: góc dưới-trái nhãn (pixel); color: BGR
+    Output: None
+    """
+    (tw, th), _ = cv2.getTextSize(text, FONT, 0.7, 2)
     y = max(y, th + 6)
     cv2.rectangle(frame, (x, y - th - 8), (x + tw + 8, y), color, -1)
     cv2.putText(frame, text, (x + 4, y - 5), FONT, 0.7, (0, 0, 0), 2, cv2.LINE_AA)
@@ -34,6 +44,11 @@ def _label(frame, text, x, y, color):
 
 def draw_detections(frame: np.ndarray, dets: Detections, names: dict[int, str],
                     est: SpeedEstimator, plane: RoadPlane, trails: bool = True) -> None:
+    """Vẽ bbox, ID, loại xe, tốc độ và vết di chuyển của từng xe.
+
+    Input: frame: ảnh BGR; dets: Detections; names: id class -> tên; est: SpeedEstimator; plane: RoadPlane; trails: có vẽ vết hay không
+    Output: None
+    """
     for tid, c, box in zip(dets.ids, dets.classes, dets.boxes):
         color = CLASS_COLORS.get(int(c), (200, 200, 200))
         x1, y1, x2, y2 = box.astype(int)
@@ -53,6 +68,11 @@ def draw_detections(frame: np.ndarray, dets: Detections, names: dict[int, str],
 
 
 def draw_hud(frame: np.ndarray, t: float, n_done: int, fps_proc: float | None = None) -> None:
+    """Vẽ thanh thông tin: thời gian, số xe đã đo, FPS xử lý.
+
+    Input: frame: ảnh BGR; t: giây; n_done: số xe đã có kết quả; fps_proc: FPS xử lý (hoặc None)
+    Output: None
+    """
     text = f"t = {t:6.2f} s | da do: {n_done} xe"
     if fps_proc:
         text += f" | {fps_proc:.1f} FPS"

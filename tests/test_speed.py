@@ -1,12 +1,12 @@
 import numpy as np
 
-from speedvision.speed import SpeedEstimator, interpolate_crossing
+from speedvision.speed import MS_TO_KMH, SpeedEstimator, interpolate_crossing
 
 
 def simulate(v_kmh, fps=25.0, L=30.0, noise=0.0, start_y=-5.0, seed=0):
     rng = np.random.default_rng(seed)
     est = SpeedEstimator(length_m=L, width_m=10.0)
-    v = v_kmh / 3.6
+    v = v_kmh / MS_TO_KMH
     t = 0.0
     y = start_y
     while y < L + 5:
@@ -33,11 +33,11 @@ def test_constant_speed_exact():
 
 def test_frame_counting_would_be_worse():
     # So sanh: dem frame nguyen (khong noi suy) cho sai so lon hon
-    fps, L, v = 25.0, 30.0, 70 / 3.6
+    fps, L, v = 25.0, 30.0, 70 / MS_TO_KMH
     start = -0.37
     n_in = int(np.ceil((0 - start) / v * fps))
     n_out = int(np.ceil((L - start) / v * fps))
-    v_count = L / ((n_out - n_in) / fps) * 3.6
+    v_count = L / ((n_out - n_in) / fps) * MS_TO_KMH
     est = simulate(70, fps=fps, L=L, start_y=start)
     assert abs(est.results[0].v_a_kmh - 70) <= abs(v_count - 70) + 1e-9
 
@@ -51,7 +51,7 @@ def test_noise_regression_close():
 
 def test_reverse_direction():
     est = SpeedEstimator(length_m=20.0, width_m=10.0)
-    v = 40 / 3.6
+    v = 40 / MS_TO_KMH
     for i in range(80):
         t = i / 25
         est.update(t, np.array([7]), np.array([5]), np.array([[3.0, 25 - v * t]]))

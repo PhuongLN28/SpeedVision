@@ -12,6 +12,11 @@ from speedvision import load_config, run
 
 
 def main() -> None:
+    """Đọc tham số dòng lệnh, nạp config và chạy pipeline.
+
+    Input: argv: --config (bắt buộc), --show, --max-frames, các cờ ghi đè (--video, --url, --model, --output, --device)
+    Output: None (ghi video ra output.video và in bảng kết quả)
+    """
     ap = argparse.ArgumentParser(description="SpeedVision - do toc do xe v = s/t")
     ap.add_argument("--config", required=True, help="file YAML")
     ap.add_argument("--show", action="store_true", help="hien cua so xem truc tiep")

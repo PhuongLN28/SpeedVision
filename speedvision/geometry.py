@@ -25,6 +25,11 @@ class RoadPlane:
 
     @classmethod
     def from_roi(cls, roi: RoiConfig) -> "RoadPlane":
+        """Tính homography pixel -> mét từ 4 góc ROI và kích thước thật.
+
+        Input: roi: RoiConfig (4 điểm pixel theo thứ tự trái-gần, phải-gần, phải-xa, trái-xa; width_m; length_m)
+        Output: RoadPlane
+        """
         src = np.array(roi.points, dtype=np.float32)
         W, L = float(roi.width_m), float(roi.length_m)
         # trai-gan, phai-gan, phai-xa, trai-xa
@@ -32,37 +37,60 @@ class RoadPlane:
         H = cv2.getPerspectiveTransform(src, dst)
         return cls(H, np.linalg.inv(H), src.astype(np.int32), W, L)
 
-    def to_metric(self, pts_px: np.ndarray) -> np.ndarray:
-        pts = np.asarray(pts_px, dtype=np.float64).reshape(-1, 1, 2)
+    @staticmethod
+    def _apply(M: np.ndarray, pts: np.ndarray) -> np.ndarray:
+        """Áp ma trận homography 3x3 lên danh sách điểm 2D.
+
+        Input: M: ma trận 3x3; pts: mảng (N, 2) hoặc rỗng
+        Output: mảng (N, 2) float64 (rỗng -> (0, 2))
+        """
+        pts = np.asarray(pts, dtype=np.float64).reshape(-1, 1, 2)
         if len(pts) == 0:
             return np.zeros((0, 2))
-        return cv2.perspectiveTransform(pts, self.H).reshape(-1, 2)
+        return cv2.perspectiveTransform(pts, M).reshape(-1, 2)
+
+    def to_metric(self, pts_px: np.ndarray) -> np.ndarray:
+        """Đổi tọa độ pixel trên ảnh sang mét trên mặt đường.
+
+        Input: pts_px: mảng (N, 2) [x, y] pixel
+        Output: mảng (N, 2) [x_m, y_m]
+        """
+        return self._apply(self.H, pts_px)
 
     def to_pixel(self, pts_m: np.ndarray) -> np.ndarray:
-        pts = np.asarray(pts_m, dtype=np.float64).reshape(-1, 1, 2)
-        if len(pts) == 0:
-            return np.zeros((0, 2))
-        return cv2.perspectiveTransform(pts, self.H_inv).reshape(-1, 2)
+        """Đổi tọa độ mét trên mặt đường về pixel trên ảnh.
 
-    def contains_metric(self, xy_m: np.ndarray, margin_m: float = 0.0) -> np.ndarray:
-        xy = np.atleast_2d(xy_m)
-        return (
-            (xy[:, 0] >= -margin_m) & (xy[:, 0] <= self.width_m + margin_m)
-            & (xy[:, 1] >= -margin_m) & (xy[:, 1] <= self.length_m + margin_m)
-        )
+        Input: pts_m: mảng (N, 2) [x_m, y_m]
+        Output: mảng (N, 2) [x, y] pixel
+        """
+        return self._apply(self.H_inv, pts_m)
 
     @property
     def entry_line_px(self) -> tuple[tuple[int, int], tuple[int, int]]:
+        """Vạch vào (gần camera, y = 0) trên ảnh.
+
+        Input: không có
+        Output: (điểm trái, điểm phải) pixel
+        """
         p = self.polygon
         return tuple(p[0]), tuple(p[1])
 
     @property
     def exit_line_px(self) -> tuple[tuple[int, int], tuple[int, int]]:
+        """Vạch ra (xa camera, y = length_m) trên ảnh.
+
+        Input: không có
+        Output: (điểm trái, điểm phải) pixel
+        """
         p = self.polygon
         return tuple(p[3]), tuple(p[2])
 
 
 def ground_point(box_xyxy: np.ndarray) -> np.ndarray:
-    """Diem dai dien cho xe: tam canh duoi bbox (gan cho banh xe cham dat)."""
+    """Lấy điểm chạm đất của xe = tâm cạnh dưới của bbox.
+
+    Input: box_xyxy: mảng (N, 4) hoặc (4,) [x1, y1, x2, y2] pixel
+    Output: mảng (N, 2) [x, y] pixel
+    """
     b = np.atleast_2d(box_xyxy)
     return np.stack([(b[:, 0] + b[:, 2]) / 2.0, b[:, 3]], axis=1)
