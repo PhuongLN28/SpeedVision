@@ -1,13 +1,11 @@
 """Doc va kiem tra file cau hinh YAML."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
-
-COCO_NAMES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 
 
 @dataclass
@@ -32,7 +30,6 @@ class SpeedConfig:
     min_track_points: int = 5      # so diem toi thieu trong ROI de tinh hoi quy (v_B)
     max_kmh: float = 200.0         # loai bo ket qua phi ly
     min_kmh: float = 1.0
-    show_live: bool = True         # hien toc do tam tinh (v_B) khi xe dang trong ROI
 
 
 @dataclass
@@ -56,6 +53,11 @@ class Config:
     output: OutputConfig = field(default_factory=OutputConfig)
 
     def validate(self) -> "Config":
+        """Kiểm tra tính hợp lệ của cấu hình.
+
+        Input: self (Config đã dựng xong)
+        Output: chính self nếu hợp lệ; raise ValueError nếu sai
+        """
         if self.source.type not in ("video", "stream"):
             raise ValueError(f"source.type phai la 'video' hoac 'stream', nhan duoc: {self.source.type}")
         if self.source.type == "video" and not self.source.path:
@@ -73,8 +75,14 @@ class Config:
 
 
 def _build(cls, data: dict[str, Any] | None):
+    """Tạo một dataclass từ dict, báo lỗi nếu có khóa lạ.
+
+    Input: cls: dataclass đích; data: dict các trường (hoặc None)
+    Output: đối tượng cls; raise ValueError khi có khóa không hợp lệ
+    """
     data = data or {}
-    known = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+    names = {f.name for f in fields(cls)}
+    known = {k: v for k, v in data.items() if k in names}
     unknown = set(data) - set(known)
     if unknown:
         raise ValueError(f"Khoa khong hop le trong {cls.__name__}: {sorted(unknown)}")
@@ -82,6 +90,11 @@ def _build(cls, data: dict[str, Any] | None):
 
 
 def config_from_dict(d: dict[str, Any]) -> Config:
+    """Dựng Config đầy đủ (kèm các cấu hình con) từ dict đọc từ YAML.
+
+    Input: d: dict có các khóa source, roi, speed, output và các trường gốc
+    Output: Config đã validate
+    """
     d = dict(d)
     source = _build(SourceConfig, d.pop("source", None))
     roi = _build(RoiConfig, d.pop("roi", None))
@@ -92,7 +105,11 @@ def config_from_dict(d: dict[str, Any]) -> Config:
 
 
 def load_config(path: str | Path, **overrides: Any) -> Config:
-    """Doc YAML. overrides dang 'source.path'='...' de ghi de nhanh (vd. trong Colab)."""
+    """Đọc file YAML thành Config, cho phép ghi đè nhanh từng khóa.
+
+    Input: path: đường dẫn YAML; **overrides: khóa dạng 'source.path' (hoặc 'source__path') -> giá trị mới
+    Output: Config đã validate
+    """
     with open(path, "r", encoding="utf-8") as f:
         d = yaml.safe_load(f) or {}
     for key, val in overrides.items():

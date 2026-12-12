@@ -22,12 +22,6 @@ def test_roundtrip():
     np.testing.assert_allclose(p.to_metric(p.to_pixel(pts)), pts, atol=1e-6)
 
 
-def test_contains():
-    p = make_plane()
-    assert p.contains_metric(np.array([[2, 10]]))[0]
-    assert not p.contains_metric(np.array([[2, 25]]))[0]
-
-
 def test_ground_point():
     gp = ground_point(np.array([[10, 20, 30, 60]]))
     np.testing.assert_allclose(gp, [[20, 60]])

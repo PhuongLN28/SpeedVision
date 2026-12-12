@@ -20,10 +20,24 @@ class SourceInfo:
     total_frames: int | None  # None voi stream
 
 
+def as_capture_source(src: str | int) -> str | int:
+    """Đổi chuỗi số ('0') thành chỉ số webcam, còn lại giữ nguyên.
+
+    Input: src: đường dẫn, URL hoặc chuỗi số/số nguyên
+    Output: int (webcam) hoặc giá trị gốc để truyền cho cv2.VideoCapture
+    """
+    return int(src) if isinstance(src, str) and src.isdigit() else src
+
+
 class VideoSource:
     """Doc file video. Timestamp lay tu CAP_PROP_POS_MSEC (thoi gian that cua frame)."""
 
     def __init__(self, path: str):
+        """Mở file video và đọc thông tin (kích thước, fps, số frame).
+
+        Input: path: đường dẫn file video
+        Output: None; raise FileNotFoundError nếu không mở được
+        """
         self.cap = cv2.VideoCapture(path)
         if not self.cap.isOpened():
             raise FileNotFoundError(f"Khong mo duoc video: {path}")
@@ -36,6 +50,11 @@ class VideoSource:
         )
 
     def __iter__(self) -> Iterator[tuple[np.ndarray, float]]:
+        """Đọc lần lượt các frame của file kèm thời gian thật (giây).
+
+        Input: không có
+        Output: iterator (frame BGR, t_giây)
+        """
         idx = 0
         last_t = -1.0
         while True:
@@ -44,13 +63,18 @@ class VideoSource:
                 break
             t = self.cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
             # Mot so backend khong co timestamp -> dung frame_index / fps
-            if t <= last_t or (idx > 0 and t == 0.0):
+            if t <= last_t:
                 t = idx / self.info.fps
             last_t = t
             idx += 1
             yield frame, t
 
     def release(self) -> None:
+        """Giải phóng file video.
+
+        Input: không có
+        Output: None
+        """
         self.cap.release()
 
 
@@ -62,8 +86,12 @@ class StreamSource:
     """
 
     def __init__(self, url: str | int, fps_hint: float = 25.0, max_seconds: float | None = None):
-        if isinstance(url, str) and url.isdigit():
-            url = int(url)
+        """Kết nối camera và khởi động luồng nền đọc frame.
+
+        Input: url: RTSP/HTTP hoặc số webcam; fps_hint: fps dự phòng; max_seconds: giới hạn thời gian chạy
+        Output: None; raise ConnectionError nếu không kết nối được
+        """
+        url = as_capture_source(url)
         self.cap = cv2.VideoCapture(url)
         if not self.cap.isOpened():
             raise ConnectionError(f"Khong ket noi duoc stream: {url}")
@@ -83,6 +111,11 @@ class StreamSource:
         self._thread.start()
 
     def _reader(self) -> None:
+        """Luồng nền: đọc camera liên tục, chỉ giữ frame mới nhất.
+
+        Input: không có
+        Output: None (chạy đến khi dừng)
+        """
         while not self._stop.is_set():
             ok, frame = self.cap.read()
             t = time.monotonic()
@@ -94,6 +127,11 @@ class StreamSource:
                 self._seq += 1
 
     def __iter__(self) -> Iterator[tuple[np.ndarray, float]]:
+        """Trả về frame mới nhất mỗi khi có frame mới (bỏ frame cũ nếu xử lý chậm).
+
+        Input: không có
+        Output: iterator (frame BGR, t_giây tính từ frame đầu)
+        """
         t0 = None
         seen = 0
         while not (self._stop.is_set() and seen == self._seq):
@@ -111,12 +149,22 @@ class StreamSource:
             yield frame, t - t0
 
     def release(self) -> None:
+        """Dừng luồng đọc và đóng kết nối camera.
+
+        Input: không có
+        Output: None
+        """
         self._stop.set()
         self._thread.join(timeout=2)
         self.cap.release()
 
 
 def open_source(cfg: SourceConfig) -> VideoSource | StreamSource:
+    """Tạo nguồn đầu vào theo source.type.
+
+    Input: cfg: SourceConfig
+    Output: VideoSource hoặc StreamSource
+    """
     if cfg.type == "video":
         return VideoSource(cfg.path)
     return StreamSource(cfg.url, fps_hint=cfg.fps, max_seconds=cfg.max_seconds)

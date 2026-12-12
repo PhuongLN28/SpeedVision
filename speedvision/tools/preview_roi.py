@@ -14,14 +14,18 @@ import numpy as np
 
 from ..config import Config, load_config
 from ..geometry import RoadPlane
-from ..visualize import draw_roi
+from ..source import as_capture_source
+from ..visualize import FONT, draw_roi
 
 
 def read_frame(cfg: Config, at_sec: float = 0.0) -> np.ndarray:
+    """Đọc một frame từ nguồn trong config.
+
+    Input: cfg: Config; at_sec: giây cần lấy (chỉ với video)
+    Output: ảnh BGR; raise RuntimeError nếu không đọc được
+    """
     src = cfg.source.path if cfg.source.type == "video" else cfg.source.url
-    if isinstance(src, str) and src.isdigit():
-        src = int(src)
-    cap = cv2.VideoCapture(src)
+    cap = cv2.VideoCapture(as_capture_source(src))
     if cfg.source.type == "video" and at_sec > 0:
         cap.set(cv2.CAP_PROP_POS_MSEC, at_sec * 1000)
     ok, frame = cap.read()
@@ -33,7 +37,11 @@ def read_frame(cfg: Config, at_sec: float = 0.0) -> np.ndarray:
 
 def preview(cfg: Config, at_sec: float = 0.0, grid_step_m: float = 2.0,
             frame: np.ndarray | None = None) -> np.ndarray:
-    """Tra ve anh BGR: ROI + luoi met (moi grid_step_m met) + nhan khoang cach."""
+    """Vẽ ROI, lưới mét và nhãn khoảng cách lên một frame để kiểm tra hiệu chuẩn.
+
+    Input: cfg: Config; at_sec: giây lấy frame; grid_step_m: bước lưới (m); frame: ảnh có sẵn (None -> đọc từ nguồn)
+    Output: ảnh BGR đã vẽ
+    """
     plane = RoadPlane.from_roi(cfg.roi)
     img = read_frame(cfg, at_sec) if frame is None else frame.copy()
     draw_roi(img, plane)
@@ -41,19 +49,24 @@ def preview(cfg: Config, at_sec: float = 0.0, grid_step_m: float = 2.0,
     for y in np.arange(0, L + 1e-6, grid_step_m):
         a, b = plane.to_pixel(np.array([[0, y], [W, y]])).astype(int)
         cv2.line(img, tuple(a), tuple(b), (0, 255, 255), 1, cv2.LINE_AA)
-        cv2.putText(img, f"{y:.0f} m", (int(b[0]) + 6, int(b[1]) + 5), cv2.FONT_HERSHEY_SIMPLEX,
+        cv2.putText(img, f"{y:.0f} m", (int(b[0]) + 6, int(b[1]) + 5), FONT,
                     0.55, (0, 255, 255), 2, cv2.LINE_AA)
     for x in np.linspace(0, W, 6):
         a, b = plane.to_pixel(np.array([[x, 0], [x, L]])).astype(int)
         cv2.line(img, tuple(a), tuple(b), (0, 255, 255), 1, cv2.LINE_AA)
     for i, (x, y) in enumerate(plane.polygon, 1):
         cv2.circle(img, (int(x), int(y)), 7, (0, 0, 255), -1)
-        cv2.putText(img, str(i), (int(x) + 8, int(y) - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9,
+        cv2.putText(img, str(i), (int(x) + 8, int(y) - 8), FONT, 0.9,
                     (0, 0, 255), 2, cv2.LINE_AA)
     return img
 
 
 def _click_mode(cfg: Config, img: np.ndarray) -> None:
+    """Mở cửa sổ, mỗi lần click in tọa độ pixel và mét của điểm đó.
+
+    Input: cfg: Config; img: ảnh BGR để hiển thị
+    Output: None (chạy đến khi bấm q hoặc Esc)
+    """
     plane = RoadPlane.from_roi(cfg.roi)
     win = "preview_roi (click de in toa do, q de thoat)"
 
@@ -72,6 +85,11 @@ def _click_mode(cfg: Config, img: np.ndarray) -> None:
 
 
 def main() -> None:
+    """Chạy công cụ kiểm tra ROI từ dòng lệnh.
+
+    Input: argv: --config (bắt buộc), --at, --grid, --out, --click
+    Output: None (lưu ảnh preview, tùy chọn mở cửa sổ click)
+    """
     ap = argparse.ArgumentParser(description="Kiem tra ROI va luoi met")
     ap.add_argument("--config", required=True)
     ap.add_argument("--at", type=float, default=0.0, help="giay lay frame")

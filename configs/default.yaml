@@ -11,7 +11,7 @@ device: auto                  # auto (GPU neu co) | cpu | 0
 classes: [2, 5, 7]            # COCO: 2 car, 5 bus, 7 truck
 conf: 0.35
 iou: 0.5
-imgsz: 640                    # phai khop voi kich thuoc luc export ONNX (neu khong export dynamic)
+imgsz: 640                   # phai khop voi kich thuoc luc export ONNX (neu khong export dynamic)
 tracker: bytetrack.yaml
 
 roi:
@@ -25,7 +25,6 @@ speed:
   min_track_points: 5         # so diem toi thieu trong ROI de tinh hoi quy v_B
   min_kmh: 1
   max_kmh: 200                # loai ket qua phi ly
-  show_live: true
 
 output:
   video: results/output.mp4
